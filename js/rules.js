@@ -589,6 +589,13 @@ function genericEqFail(prev, cur) {
 // and redundant parentheses do not survive. Two ASTs whose signatures match
 // write the same mathematics in different notation, so a step between them
 // changed nothing even though the raw text differs.
+
+// Wrap a signature in neg() unless it already carries a top level neg, so a
+// generated neg(neg(...)) collapses the same way the parser's neg nodes do.
+function negSig(s) {
+  return (s.slice(0, 4) === 'neg(' && s.slice(-1) === ')') ? s.slice(4, -1) : 'neg(' + s + ')';
+}
+
 function stripSignature(node) {
   switch (node.t) {
     case 'num': return 'num(' + node.v.toString() + ')';
@@ -596,8 +603,7 @@ function stripSignature(node) {
     case 'neg': {
       const s = stripSignature(node.a);
       if (s === 'num(0)') return 'num(0)';
-      if (s.slice(0, 4) === 'neg(' && s.slice(-1) === ')') return s.slice(4, -1);
-      return 'neg(' + s + ')';
+      return negSig(s);
     }
     case 'add': {
       const parts = node.args.map(stripSignature).filter((s) => s !== 'num(0)');
@@ -623,29 +629,33 @@ function stripSignature(node) {
       if (!entries.length) return 'num(0)';
       const first = entries[0];
       const rest = entries.slice(1);
-      const base = first.slice(0, 1) === '-' ? 'neg(' + first.slice(2, -1) + ')' : first.slice(2, -1);
+      const base = first.slice(0, 1) === '-' ? negSig(first.slice(2, -1)) : first.slice(2, -1);
       return rest.length ? 'chain(' + base + ',' + rest.join(',') + ')' : base;
     }
     case 'mul': {
       let negated = false;
       const parts = [];
       for (const arg of node.args) {
-        const s = stripSignature(arg);
+        let s = stripSignature(arg);
         if (s === 'num(0)') return 'num(0)';
-        if (s === 'num(1)') continue;
+        if (s.slice(0, 4) === 'neg(' && s.slice(-1) === ')') {
+          negated = !negated;
+          s = s.slice(4, -1);
+        }
         if (s === 'num(-1)') { negated = !negated; continue; }
+        if (s === 'num(1)') continue;
         parts.push(s);
       }
       if (!parts.length) return 'num(1)';
       const inner = parts.length === 1 ? parts[0] : 'mul(' + parts.join(',') + ')';
-      return negated ? 'neg(' + inner + ')' : inner;
+      return negated ? negSig(inner) : inner;
     }
     case 'div': {
       const a = stripSignature(node.a);
       const b = stripSignature(node.b);
       if (a === 'num(0)') return 'num(0)';
       if (b === 'num(1)') return a;
-      if (b === 'num(-1)') return 'neg(' + a + ')';
+      if (b === 'num(-1)' || b === 'neg(num(1))') return negSig(a);
       return 'div(' + a + ',' + b + ')';
     }
     case 'pow': {
@@ -1143,6 +1153,27 @@ export function checkStep(prev, cur, options = {}) {
 // Convenience: prepare two strings and check.
 export function checkPair(prevRaw, curRaw, options = {}) {
   return checkStep(prepareStep(prevRaw), prepareStep(curRaw), options);
+}
+
+// Do two prepared steps write the same statement? This compares the notation
+// the student typed (AST modulo identity padding), not canonical values:
+// rewrite rules change the writing while keeping the value, so canonical
+// equality is the wrong test for "this was already on the ladder".
+export function sameWrittenStep(a, b) {
+  if (!a || !b || a.kind === 'error' || b.kind === 'error' || a.kind !== b.kind) return false;
+  if (a.kind === 'none') return true;
+  if (a.kind === 'expr') return stripSignature(a.ast) === stripSignature(b.ast);
+  if (a.kind === 'eq') {
+    return stripSignature(a.ast.a) === stripSignature(b.ast.a)
+      && stripSignature(a.ast.b) === stripSignature(b.ast.b);
+  }
+  if (a.kind === 'or') {
+    if (a.branches.length !== b.branches.length) return false;
+    const sigs = (s) => s.branches.map((br) => stripSignature(br.a) + '=' + stripSignature(br.b)).sort();
+    const as = sigs(a), bs = sigs(b);
+    return as.every((v, i) => v === bs[i]);
+  }
+  return false;
 }
 
 // Does a step match a challenge target? Or branches are compared as sets.

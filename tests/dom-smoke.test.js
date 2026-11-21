@@ -165,5 +165,5 @@ test('DOM Smoke 14: undo restores the first step label on an empty ladder', () =
 });
 
 test('DOM Smoke 15: a step cannot circle back to an earlier statement', () => {
-  assert.match(appJs, /state\.steps\.some\(\(s\) => sameStep\(s\.step, cur\)\)/);
+  assert.match(appJs, /state\.steps\.some\(\(s\) => sameWrittenStep\(s\.step, cur\)\)/);
 });

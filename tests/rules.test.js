@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPair, prepareStep, sameStep, RULES } from '../js/rules.js';
+import { checkPair, prepareStep, sameStep, sameWrittenStep, RULES } from '../js/rules.js';
 import { Rat, Val, RF, valEqual, valSqrt, polyExactDivide, canon, canonEq } from '../js/algebra.js';
 import { parseStep } from '../js/parse.js';
 
@@ -269,4 +269,22 @@ test('real rewrites between the same sides still classify', () => {
   ok('x + 1', '1 + x', 'rearrange');
   ok('x = 1', '1 = x', 'symmetry');
   ok('x^2 = 9', 'x*x = 9');
+});
+
+test('written revisit detection ignores canonical equality and catches restatements', () => {
+  // Rewrite steps keep the canonical value but change the writing: allowed.
+  assert.equal(sameWrittenStep(prepareStep('x + 1'), prepareStep('1 + x')), false);
+  assert.equal(sameWrittenStep(prepareStep('x = 4'), prepareStep('4 = x')), false);
+  assert.equal(sameWrittenStep(prepareStep('2(3x - 1) + 4x'), prepareStep('10x - 2')), false);
+  // Padded or identical restatements of an earlier step: caught.
+  assert.equal(sameWrittenStep(prepareStep('x = 4'), prepareStep('x + 0 = 4')), true);
+  assert.equal(sameWrittenStep(prepareStep('(x + 1)^2 = 4'), prepareStep('(x + 1)^2 = 4')), true);
+  assert.equal(sameWrittenStep(prepareStep('5x'), prepareStep('(5x)')), true);
+});
+
+test('negated one factors cannot smuggle a restated statement', () => {
+  rejects('-x = 1', '-1*x = 1', /does not change the statement/);
+  rejects('x = 1', '(-1)*(-x) = 1', /does not change the statement/);
+  rejects('x = 1', '-(-x) = 1', /does not change the statement/);
+  rejects('-2x', '-1*2*x', /does not change the statement/);
 });

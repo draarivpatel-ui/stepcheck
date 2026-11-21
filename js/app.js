@@ -1,7 +1,7 @@
 // StepCheck application: challenge selection, the proof ladder, feedback, and
 // the self verifying rule book. All state lives in memory on this page.
 
-import { prepareStep, checkStep, sameStep, RULES, RULE_BY_ID } from './rules.js';
+import { prepareStep, checkStep, sameStep, sameWrittenStep, RULES, RULE_BY_ID } from './rules.js';
 import { CHALLENGES, TIERS } from './challenges.js';
 import { BOOK } from './book.js';
 import { stepToMath } from './render.js';
@@ -325,7 +325,7 @@ function submitStep() {
     return;
   }
 
-  if (state.steps.some((s) => sameStep(s.step, cur))) {
+  if (state.steps.some((s) => sameWrittenStep(s.step, cur))) {
     setFeedback('error', errorVerdict('this step returns to a statement already on the ladder; a proof never needs to circle back.', raw, -1));
     return;
   }

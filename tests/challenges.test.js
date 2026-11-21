@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkStep, prepareStep, sameStep, RULES, RULE_BY_ID } from '../js/rules.js';
+import { checkStep, prepareStep, sameStep, sameWrittenStep, RULES, RULE_BY_ID } from '../js/rules.js';
 import { CHALLENGES, TIERS } from '../js/challenges.js';
 import { BOOK } from '../js/book.js';
 
@@ -28,7 +28,8 @@ for (const c of CHALLENGES) {
   });
 
   test('challenge ' + c.id + ' is solvable by the engine on its intended path', () => {
-    let prev = prepareStep(c.given);
+    const ladder = [prepareStep(c.given)];
+    let prev = ladder[0];
     const target = prepareStep(c.target);
     assert.ok(c.path.length >= 1, c.id + ' has at least one step');
     for (let i = 0; i < c.path.length; i++) {
@@ -38,7 +39,10 @@ for (const c of CHALLENGES) {
       const v = checkStep(prev, cur, c.assumptions || {});
       assert.equal(v.ok, true,
         'step ' + (i + 1) + ' (' + c.path[i] + ') rejected: ' + (v.message || ''));
+      assert.equal(ladder.every((s) => !sameWrittenStep(s, cur)), true,
+        'step ' + (i + 1) + ' (' + c.path[i] + ') restates an earlier statement');
       cur.conditions = v.conditions;
+      ladder.push(cur);
       prev = cur;
     }
     assert.equal(sameStep(target, prev), true, c.id + ' path must end at the target');
