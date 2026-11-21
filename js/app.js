@@ -65,7 +65,7 @@ function buildChallengeList() {
 
   // Free practice card first.
   const freeLi = document.createElement('li');
-  freeLi.appendChild(challengeButton(FREE, 'Free practice', 'start from any statement you like'));
+  freeLi.appendChild(challengeButton(FREE, 'Free practice', 'start from any statement you like', false));
   els.challengeList.appendChild(freeLi);
 
   for (const tier of TIERS) {
@@ -81,7 +81,7 @@ function buildChallengeList() {
   }
 }
 
-function challengeButton(c, title, subtitle) {
+function challengeButton(c, title, subtitle, subtitleIsMath = true) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'challenge-btn';
@@ -101,7 +101,8 @@ function challengeButton(c, title, subtitle) {
   if (subtitle) {
     const s = document.createElement('span');
     s.className = 'cgiven';
-    s.innerHTML = mathTextOrPlain(subtitle);
+    if (subtitleIsMath) s.innerHTML = mathTextOrPlain(subtitle);
+    else s.textContent = subtitle;
     body.appendChild(s);
   }
 
@@ -324,6 +325,11 @@ function submitStep() {
     return;
   }
 
+  if (state.steps.some((s) => sameStep(s.step, cur))) {
+    setFeedback('error', errorVerdict('this step returns to a statement already on the ladder; a proof never needs to circle back.', raw, -1));
+    return;
+  }
+
   cur.conditions = verdict.conditions;
 
   const challenge = currentChallenge();
@@ -369,6 +375,7 @@ function undoStep() {
     els.input.disabled = false;
     els.addBtn.disabled = false;
   }
+  if (state.steps.length === 0) els.stepLabel.textContent = 'Your first step';
   renderLadder();
   setFeedback('', null);
   els.input.focus();

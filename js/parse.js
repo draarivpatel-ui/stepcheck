@@ -374,7 +374,7 @@ function parseEqOrExpr(p) {
   return a;
 }
 
-const NONE_RE = /^no\s+(?:real\s+)?solution\.?$/i;
+const NONE_RE = /^(?:no\s+(?:real\s+)?solutions?|none)\.?$/i;
 
 export function parseStep(input) {
   if (typeof input !== 'string') throw new ParseError('type a step first', 0);

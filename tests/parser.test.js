@@ -150,3 +150,11 @@ test('rejects misuse of or', () => {
 test('rejects empty parentheses', () => {
   assert.throws(() => parsed('() + 1'), /empty parentheses/);
 });
+
+test('accepts plural and shorthand forms of the terminal phrase', () => {
+  assert.equal(parsed('no solutions').kind, 'none');
+  assert.equal(parsed('no real solutions').kind, 'none');
+  assert.equal(parsed('No solutions.').kind, 'none');
+  assert.equal(parsed('none').kind, 'none');
+  assert.equal(parsed('None.').kind, 'none');
+});

@@ -246,3 +246,27 @@ test('canonical value helpers behave', () => {
   assert.ok(valEqual(sq, Val.rat(new Rat(3n, 2n))));
   assert.ok(half.asRF() instanceof RF);
 });
+
+test('target matching treats a flipped equation as the same statement', () => {
+  const target = prepareStep('x = 4');
+  assert.equal(sameStep(target, prepareStep('4 = x')), true);
+  assert.equal(sameStep(target, prepareStep('x = 4')), true);
+  assert.equal(sameStep(target, prepareStep('x = 5')), false);
+});
+
+test('steps that only restate the statement are rejected as no-ops', () => {
+  rejects('x = 1', 'x + 0 = 1', /does not change the statement/);
+  rejects('x = 1', 'x - 0 = 1', /does not change the statement/);
+  rejects('x = 1', 'x*1 = 1', /does not change the statement/);
+  rejects('x = 1', 'x/1 = 1', /does not change the statement/);
+  rejects('x = 1', '(x) = 1', /does not change the statement/);
+  rejects('x = 1', '0 + x = 1', /does not change the statement/);
+  rejects('5x', '(5x)', /does not change the statement/);
+  rejects('5x', '5x + 0', /does not change the statement/);
+});
+
+test('real rewrites between the same sides still classify', () => {
+  ok('x + 1', '1 + x', 'rearrange');
+  ok('x = 1', '1 = x', 'symmetry');
+  ok('x^2 = 9', 'x*x = 9');
+});

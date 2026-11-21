@@ -148,3 +148,22 @@ test('DOM Smoke 12: UI math renderer and proof engine execute cleanly across all
   assert.equal(checkStep(s2, s3).ok, true);
   assert.equal(sameStep(s3, prepareStep('x = 4')), true);
 });
+
+test('DOM Smoke 13: the free practice subtitle stays prose instead of parsing as an expression', () => {
+  // Plain words tokenize as single-letter variables multiplied together, so
+  // the subtitle would render as letter-spaced math if it reached the
+  // renderer. The free card must opt out of math rendering.
+  const parsed = parseStep('start from any statement you like');
+  assert.equal(parsed.kind, 'expr');
+  assert.match(appJs, /challengeButton\(FREE, 'Free practice', 'start from any statement you like', false\)/);
+  assert.match(appJs, /subtitleIsMath\)\s*s\.innerHTML\s*=\s*mathTextOrPlain\(subtitle\);\s*else\s*s\.textContent\s*=\s*subtitle;/);
+});
+
+test('DOM Smoke 14: undo restores the first step label on an empty ladder', () => {
+  assert.match(appJs, /state\.steps\.pop\(\);/);
+  assert.match(appJs, /if \(state\.steps\.length === 0\) els\.stepLabel\.textContent = 'Your first step';/);
+});
+
+test('DOM Smoke 15: a step cannot circle back to an earlier statement', () => {
+  assert.match(appJs, /state\.steps\.some\(\(s\) => sameStep\(s\.step, cur\)\)/);
+});

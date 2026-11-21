@@ -311,7 +311,7 @@ function classifyRewrite(prevStep, curStep) {
 // ---------------------------------------------------------------------------
 
 function eqEqual(a, b) {
-  return valEqual(a.l, b.l) && valEqual(a.r, b.r);
+  return branchMatches(a, b.l, b.r);
 }
 
 function branchMatches(bv, lV, rV) {
@@ -585,9 +585,91 @@ function genericEqFail(prev, cur) {
 // Equation to equation
 // ---------------------------------------------------------------------------
 
+// A structural signature with identity elements collapsed: +0, -0, *1, /1, ^1
+// and redundant parentheses do not survive. Two ASTs whose signatures match
+// write the same mathematics in different notation, so a step between them
+// changed nothing even though the raw text differs.
+function stripSignature(node) {
+  switch (node.t) {
+    case 'num': return 'num(' + node.v.toString() + ')';
+    case 'var': return 'var(' + node.name + ')';
+    case 'neg': {
+      const s = stripSignature(node.a);
+      if (s === 'num(0)') return 'num(0)';
+      if (s.slice(0, 4) === 'neg(' && s.slice(-1) === ')') return s.slice(4, -1);
+      return 'neg(' + s + ')';
+    }
+    case 'add': {
+      const parts = node.args.map(stripSignature).filter((s) => s !== 'num(0)');
+      if (!parts.length) return 'num(0)';
+      return parts.length === 1 ? parts[0] : 'add(' + parts.join(',') + ')';
+    }
+    case 'sub': {
+      const a = stripSignature(node.a);
+      const b = stripSignature(node.b);
+      return b === 'num(0)' ? a : 'sub(' + a + ',' + b + ')';
+    }
+    case 'chain': {
+      const entries = [];
+      for (const r of node.rest) {
+        const s = stripSignature(r.node);
+        if (s !== 'num(0)') entries.push(r.op + '(' + s + ')');
+      }
+      const head = stripSignature(node.head);
+      if (head !== 'num(0)') {
+        if (!entries.length) return head;
+        return 'chain(' + head + ',' + entries.join(',') + ')';
+      }
+      if (!entries.length) return 'num(0)';
+      const first = entries[0];
+      const rest = entries.slice(1);
+      const base = first.slice(0, 1) === '-' ? 'neg(' + first.slice(2, -1) + ')' : first.slice(2, -1);
+      return rest.length ? 'chain(' + base + ',' + rest.join(',') + ')' : base;
+    }
+    case 'mul': {
+      let negated = false;
+      const parts = [];
+      for (const arg of node.args) {
+        const s = stripSignature(arg);
+        if (s === 'num(0)') return 'num(0)';
+        if (s === 'num(1)') continue;
+        if (s === 'num(-1)') { negated = !negated; continue; }
+        parts.push(s);
+      }
+      if (!parts.length) return 'num(1)';
+      const inner = parts.length === 1 ? parts[0] : 'mul(' + parts.join(',') + ')';
+      return negated ? 'neg(' + inner + ')' : inner;
+    }
+    case 'div': {
+      const a = stripSignature(node.a);
+      const b = stripSignature(node.b);
+      if (a === 'num(0)') return 'num(0)';
+      if (b === 'num(1)') return a;
+      if (b === 'num(-1)') return 'neg(' + a + ')';
+      return 'div(' + a + ',' + b + ')';
+    }
+    case 'pow': {
+      const e = node.e.toString();
+      if (e === '1') return stripSignature(node.a);
+      if (e === '0') return 'num(1)';
+      return 'pow(' + stripSignature(node.a) + ',' + e + ')';
+    }
+    case 'sqrt': return 'sqrt(' + stripSignature(node.a) + ')';
+    case 'abs': return 'abs(' + stripSignature(node.a) + ')';
+    default: return astToPlain(node);
+  }
+}
+
+const NOOP_FAIL = 'this step does not change the statement; padding with zero, multiplying by one, or wrapping parentheses is notation, not a move.';
+
 function eqToEq(prev, cur, options = {}) {
   if (prev.raw.trim() === cur.raw.trim()) {
     return fail('this step is identical to the previous one; every step of a proof must change something.');
+  }
+
+  if (stripSignature(prev.ast.a) === stripSignature(cur.ast.a)
+    && stripSignature(prev.ast.b) === stripSignature(cur.ast.b)) {
+    return fail(NOOP_FAIL);
   }
 
   // Symmetry
@@ -974,6 +1056,12 @@ function orToOr(prev, cur, options) {
       if (res.ok) { matched = { res, j }; break; }
     }
     if (!matched) {
+      const cb = cur.branches[i];
+      const restated = prev.branches.some((pb) =>
+        stripSignature(pb.a) === stripSignature(cb.a) && stripSignature(pb.b) === stripSignature(cb.b));
+      if (restated) {
+        return fail('branch ' + (i + 1) + ' is unchanged; every branch of the or step must advance at each step.');
+      }
       return fail('branch ' + (i + 1) + ' of this step does not follow from the previous step by a rule; each branch must advance on its own.');
     }
     if (astToPlain(prev.branches[matched.j]) === astToPlain(cur.branches[i])) {
@@ -994,6 +1082,9 @@ function orToOr(prev, cur, options) {
 function exprToExpr(prev, cur) {
   if (prev.raw.trim() === cur.raw.trim()) {
     return fail('this step is identical to the previous one; every step of a proof must change something.');
+  }
+  if (stripSignature(prev.ast) === stripSignature(cur.ast)) {
+    return fail(NOOP_FAIL);
   }
   if (valEqual(prev.val, cur.val)) {
     const ruleId = classifySide(prev.ast, cur.ast, prev.val);
