@@ -177,3 +177,35 @@ test('plain printing preserves a seeded set of supported exact expressions', () 
     assert.ok(canon(ast).isEqual(canon(roundTrip)), raw);
   }
 });
+
+test('exact polynomial division uses a real monomial order across variables', () => {
+  const q = canon(parseStep('2a^2').ast).asRF().num;
+  const b = canon(parseStep('3ay^2 + 3x^3').ast).asRF().num;
+  const a = q.mul(b);
+  const got = polyExactDivide(a, b);
+  assert.ok(got, 'exact quotient was not found');
+  assert.ok(got.isEqual(q), 'quotient ' + (got && got.toPlain()) + ' differs from 2a^2');
+});
+
+test('variable multiplication survives division when the product term order changes', () => {
+  const verdict = checkPair(
+    '3ay^2 + 3x^3 = 0',
+    '6a^3y^2 + 6a^2x^3 = 0',
+    { nonzero: ['a'] }
+  );
+  assert.equal(verdict.ok, true, verdict.message);
+  assert.equal(verdict.ruleId, 'mul');
+});
+
+test('the quadratic formula supports symbolic coefficients under their stated assumptions', () => {
+  const branches = 'x = (-b + sqrt(b^2 - 4ac))/(2a) or x = (-b - sqrt(b^2 - 4ac))/(2a)';
+  const bare = checkPair('ax^2 + bx + c = 0', branches);
+  assert.equal(bare.ok, false, 'the coefficient and discriminant assumptions are required');
+  const conditional = checkPair('ax^2 + bx + c = 0', branches, {
+    nonzero: ['a'],
+    nonnegative: ['b^2 - 4ac']
+  });
+  assert.equal(conditional.ok, true, conditional.message);
+  assert.equal(conditional.ruleId, 'quad-form');
+  assert.equal(conditional.conditional, true);
+});

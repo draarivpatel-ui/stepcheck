@@ -3,8 +3,8 @@
 
 import {
   Rat, RF, MPoly, Val, polyExactDivide,
-  canon, canonEq, valSub, valAdd, valMul, valDiv, valSqrt, valAbs,
-  valEqual, varsOfAst, evalAstRat, monsFromKey
+  canon, canonEq, valSub, valAdd, valMul, valNeg, valDiv, valSqrt, valAbs,
+  valEqual, varsOfAst, evalAstRat, monsFromKey, keyOfMons
 } from './algebra.js';
 import { parseStep, astToPlain } from './parse.js';
 import { domainFor, assumptionsFor, mergeConditions, knownCondition, conditionText } from './domain.js';
@@ -921,7 +921,7 @@ function eqToOr(prev, cur, options) {
   }
 
   // Quadratic Formula
-  const qf = tryQuadForm(prev, cur);
+  const qf = tryQuadForm(prev, cur, options);
   if (qf) return qf;
 
   // Witness for or steps: prev true but every branch false at a probe.
@@ -953,41 +953,63 @@ function witnessOr(prev, cur) {
   return null;
 }
 
-function tryQuadForm(prev, cur) {
+function tryQuadForm(prev, cur, options = {}) {
   try {
     const l = prev.eqv.l.asRF(), r = prev.eqv.r.asRF();
     if (!l || !r) return null;
     const p = l.sub(r);
     if (!p.den.isConstant()) return null;
     const vars = p.num.vars();
-    if (vars.size !== 1) return null;
-    const v = [...vars][0];
-    const deg = p.num.degreeIn(v);
-    if (deg !== 2) return null;
-    let A = null, B = null, C = null;
+    if (vars.size === 0) return null;
+    // The unknown is the variable that occurs to degree two. Any other
+    // variables stay inside the coefficients, so a x^2 + b x + c really has
+    // coefficients a, b and c instead of collapsing them all to one.
+    let v = null;
+    for (const name of vars) {
+      if (p.num.degreeIn(name) === 2) {
+        if (v !== null) return null;
+        v = name;
+      }
+    }
+    if (v === null) return null;
+    const coeff = [MPoly.zero(), MPoly.zero(), MPoly.zero()];
     for (const [k, c] of p.num.terms) {
-      const ve = monsFromKey(k).filter(([n]) => n === v).reduce((s, [, e]) => s + e, 0);
-      if (ve === 2) A = c; else if (ve === 1) B = c; else if (ve === 0) C = c; else return null;
+      const mons = monsFromKey(k);
+      const ve = mons.filter(([n]) => n === v).reduce((sum, [, e]) => sum + e, 0);
+      if (ve > 2) return null;
+      const rest = mons.filter(([n]) => n !== v);
+      const term = new MPoly(new Map([[keyOfMons(rest), c]]));
+      coeff[ve] = coeff[ve].add(term);
     }
-    if (!A || A.isZero()) return null;
-    B = B || Rat.int(0); C = C || Rat.int(0);
-    const D = B.mul(B).sub(A.mul(C).mul(Rat.int(4)));
-    if (D.isNeg()) {
-      return fail('the discriminant b^2 - 4ac is ' + D.toString() + ', which is negative, so there are no real roots; write no solution instead of the formula.');
+    const AV = Val.rf(RF.poly(coeff[2]));
+    const BV = Val.rf(RF.poly(coeff[1]));
+    const CV = Val.rf(RF.poly(coeff[0]));
+    const aConst = AV.constRat();
+    if (aConst && aConst.isZero()) return null;
+    if (!aConst) {
+      const known = mergeConditions(prev.conditions || [], assumptionsFor(options));
+      if (!knownCondition({ kind: 'nonzero', value: AV, expression: AV.toPlain() }, known)) {
+        return fail('the quadratic coefficient ' + AV.toPlain() + ' must have an explicit nonzero assumption before the formula is used.');
+      }
     }
-    const rootV = valSqrt(Val.rat(D));
-    const twoA = Val.rat(A.mul(Rat.int(2)));
-    const negB = Val.rat(B.neg());
+    const DV = valSub(valMul(BV, BV), valMul(Val.rat(Rat.int(4)), valMul(AV, CV)));
+    const dConst = DV.constRat();
+    if (dConst && dConst.isNeg()) {
+      return fail('the discriminant b^2 - 4ac is ' + dConst.toString() + ', which is negative, so there are no real roots; write no solution instead of the formula.');
+    }
+    const rootV = valSqrt(DV);
+    const twoA = valMul(Val.rat(Rat.int(2)), AV);
+    const negB = valNeg(BV);
     const rootPlus = valDiv(valAdd(negB, rootV), twoA);
     const rootMinus = valDiv(valSub(negB, rootV), twoA);
     const pairs = [[Val.rf(RF.var(v)), rootPlus], [Val.rf(RF.var(v)), rootMinus]];
     if (matchBranches(pairs, cur)) {
-      return ok('quad-form', 'you applied the quadratic formula with a = ' + A.toString()
-        + ', b = ' + B.toString() + ', c = ' + C.toString() + ', and kept both roots');
+      return ok('quad-form', 'you applied the quadratic formula with a = ' + AV.toPlain()
+        + ', b = ' + BV.toPlain() + ', c = ' + CV.toPlain() + ', and kept both roots');
     }
     if (countMatches(pairs, cur) === 1 || cur.branchVals.length === 1) {
-      return fail('the quadratic formula gives two roots; write both, like x = '
-        + rootPlus.toPlain() + ' or x = ' + rootMinus.toPlain() + '.');
+      return fail('the quadratic formula gives two roots; write both, like ' + v + ' = '
+        + rootPlus.toPlain() + ' or ' + v + ' = ' + rootMinus.toPlain() + '.');
     }
     return null;
   } catch (e) {

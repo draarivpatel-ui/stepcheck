@@ -222,6 +222,24 @@ function totalDegree(key) {
   return monsFromKey(key).reduce((s, [, e]) => s + e, 0);
 }
 
+// Graded lexicographic monomial order, with alphabetically later variables
+// larger. Unlike raw key-string ordering, this is a genuine monomial order:
+// the leading term of a product is the product of the leading terms, which
+// is what exact polynomial division relies on.
+function monomialCompare(a, b) {
+  const da = totalDegree(a);
+  const db = totalDegree(b);
+  if (da !== db) return da - db;
+  const ma = new Map(monsFromKey(a));
+  const mb = new Map(monsFromKey(b));
+  const names = [...new Set([...ma.keys(), ...mb.keys()])].sort().reverse();
+  for (const name of names) {
+    const diff = (ma.get(name) || 0) - (mb.get(name) || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
 function monsPlain(key) {
   return monsFromKey(key).map(([n, e]) => (e === 1 ? n : n + '^' + e)).join('');
 }
@@ -242,9 +260,7 @@ function mergeMons(a, b) {
 function leadTerm(p) {
   let best = null;
   for (const [k, c] of p.terms) {
-    if (!best
-      || totalDegree(k) > totalDegree(best[0])
-      || (totalDegree(k) === totalDegree(best[0]) && k > best[0])) {
+    if (!best || monomialCompare(k, best[0]) > 0) {
       best = [k, c];
     }
   }

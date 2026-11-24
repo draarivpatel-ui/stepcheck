@@ -167,3 +167,16 @@ test('DOM Smoke 14: undo restores the first step label on an empty ladder', () =
 test('DOM Smoke 15: a step cannot circle back to an earlier statement', () => {
   assert.match(appJs, /state\.steps\.some\(\(s\) => sameWrittenStep\(s\.step, cur\)\)/);
 });
+
+test('DOM Smoke 16: reduced-motion support is intentional rather than a global transition kill', () => {
+  assert.equal(/\*\s*\{\s*transition-duration:\s*0\.01ms/.test(styleCss), false);
+  assert.match(styleCss, /\.challenge-btn,\s*\.challenge-btn \.cnum,\s*#step-input,\s*\.btn,\s*\.rule-card summary\s*\{\s*transition:\s*none\s*!important;\s*\}/);
+});
+
+test('DOM Smoke 17: the page title stands alone without a tagline or helper paragraph', () => {
+  const h1 = indexHtml.match(/<h1>[\s\S]*?<\/h1>/);
+  assert.ok(h1);
+  const after = indexHtml.slice(indexHtml.indexOf(h1[0]) + h1[0].length);
+  assert.equal(after.trimStart().startsWith('<p class="lede">'), false);
+  assert.equal(after.trimStart().startsWith('<p class="byline">'), false);
+});

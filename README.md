@@ -18,7 +18,7 @@ Open http://localhost:8080. All computation stays in browser memory. No account,
 
 The js/parse.js module parses equations, expressions, roots, absolute values, exact decimals, integer powers, or branches and no solution. The js/algebra.js module uses BigInt rationals and bounded symbolic polynomials. The js/rules.js module checks transformations; js/domain.js retains denominator and radical restrictions even when simplification cancels their syntax.
 
-Variable multiplication or division is not accepted without a supported explicit nonzero assumption. Squaring a negative square-root equation is rejected. Negative integer powers raise the entire reciprocal, not just its first power. The quadratic-formula challenge visibly assumes a != 0 and b^2 - 4ac >= 0; its conclusions are on that real domain, not a claim covering every parameter assignment.
+Variable multiplication or division is not accepted without a supported explicit nonzero assumption. Squaring a negative square-root equation is rejected. Negative integer powers raise the entire reciprocal, not just its first power. Exact polynomial division uses a graded monomial order. The quadratic formula keeps symbolic coefficients intact and requires the stated nonzero coefficient and nonnegative discriminant assumptions; the quadratic-formula challenge visibly assumes a != 0 and b^2 - 4ac >= 0, so its conclusions are on that real domain, not a claim covering every parameter assignment.
 
 The developer API can supply supported assumptions:
 
@@ -30,7 +30,7 @@ That result is conditional and returns its retained domain. A caller chaining pr
 
 ## Verification
 
-The offline suite passes 130 tests on Node 24.16.0, including 400 seeded linear cases within a regression test. It checks all challenge paths, all fourteen rule-book entries, negative powers, retained domains, zero-product traps, renderer escaping, parser limits and bounded expansions. Shared headless Chromium tests exercise the actual form, rejection paths, undo and the complete quadratic derivation. See [ENGINEERING.md](ENGINEERING.md).
+The offline suite passes 135 tests on Node 24.16.0, including 400 seeded linear cases within a regression test. It checks all challenge paths, all fourteen rule-book entries, negative powers, retained domains, zero-product traps, renderer escaping, parser limits and bounded expansions. Shared headless Chromium tests exercise the actual form, rejection paths, undo and the complete quadratic derivation. See [ENGINEERING.md](ENGINEERING.md).
 
 ## Limits and honesty
 
