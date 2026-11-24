@@ -100,6 +100,11 @@ test('DOM Smoke 10: css/style.css enforces overflow-x: clip, focus-visible outli
   assert.match(styleCss, /:focus-visible\s*\{[\s\S]*?outline:/);
   assert.match(styleCss, /tabular-nums/);
   assert.match(styleCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(
+    styleCss,
+    /@media \(max-width: 480px\)\s*\{[\s\S]*?#step-input\s*\{\s*flex:\s*0 1 auto;/,
+    'phone layout must not reuse the horizontal flex basis as input height'
+  );
 });
 
 test('DOM Smoke 11: zero em-dashes, en-dashes, or emoji across index.html, css/style.css, js/app.js, README.md, and NOTES.md', () => {

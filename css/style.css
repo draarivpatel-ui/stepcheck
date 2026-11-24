@@ -640,6 +640,7 @@ li.given-row .step-cite { transform: none; }
 @media (max-width: 480px) {
   body { font-size: 16px; }
   .input-wrap { flex-direction: column; }
+  #step-input { flex: 0 1 auto; }
   .btn-primary { width: 100%; }
   .step-math { font-size: 1.12rem; }
   .ex-row { grid-template-columns: minmax(0, 1fr); }
