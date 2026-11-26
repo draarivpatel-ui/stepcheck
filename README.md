@@ -30,7 +30,7 @@ That result is conditional and returns its retained domain. A caller chaining pr
 
 ## Verification
 
-The offline suite passes 135 tests on Node 24.16.0, including 400 seeded linear cases within a regression test. It checks all challenge paths, all fourteen rule-book entries, negative powers, retained domains, zero-product traps, renderer escaping, parser limits and bounded expansions. Shared headless Chromium tests exercise the actual form, rejection paths, undo and the complete quadratic derivation. See [ENGINEERING.md](ENGINEERING.md).
+The offline suite passes 140 tests on Node 24.16.0, including 400 seeded linear cases within a regression test. It checks all challenge paths, all fourteen rule-book entries, negative powers, retained domains, zero-product traps, renderer escaping, parser limits and bounded expansions. Shared headless Chromium tests exercise the actual form, rejection paths, undo and the complete quadratic derivation. See [ENGINEERING.md](ENGINEERING.md).
 
 ## Limits and honesty
 
