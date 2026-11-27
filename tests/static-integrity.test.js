@@ -181,3 +181,12 @@ test('static integrity: print and keyboard focus stylesheets exist', () => {
   assert.match(css, /@media[^{}]*\bprint\b/i);
   assert.ok(css.includes(':focus-visible'), ':focus-visible rule missing');
 });
+
+test('static integrity: documented offline test counts match the live suite', () => {
+  const claims = [];
+  for (const doc of ['README.md', 'ENGINEERING.md', 'NOTES.md']) {
+    const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+    for (const match of text.matchAll(/passes (\d+) tests in the current local run/g)) claims.push(Number(match[1]));
+  }
+  assert.deepEqual({ claimCount: claims.length, claims }, { claimCount: 3, claims: [141, 141, 141] });
+});
