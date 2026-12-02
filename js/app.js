@@ -5,7 +5,7 @@ import { prepareStep, checkStep, sameStep, sameWrittenStep, RULES, RULE_BY_ID } 
 import { CHALLENGES, TIERS } from './challenges.js';
 import { BOOK } from './book.js';
 import { stepToMath } from './render.js';
-import { parseStep } from './parse.js';
+import { parseStep, stepToPlain } from './parse.js';
 
 // ---------------------------------------------------------------------------
 // State
@@ -52,6 +52,8 @@ const els = {
 function mathSpan(step) {
   const span = document.createElement('span');
   span.className = 'math';
+  span.setAttribute('role', 'math');
+  span.setAttribute('aria-label', stepToPlain(step));
   span.innerHTML = stepToMath(step);
   return span;
 }

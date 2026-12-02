@@ -188,5 +188,5 @@ test('static integrity: documented offline test counts match the live suite', ()
     const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
     for (const match of text.matchAll(/passes (\d+) tests in the current local run/g)) claims.push(Number(match[1]));
   }
-  assert.deepEqual({ claimCount: claims.length, claims }, { claimCount: 3, claims: [141, 141, 141] });
+  assert.deepEqual({ claimCount: claims.length, claims }, { claimCount: 3, claims: [142, 142, 142] });
 });

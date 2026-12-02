@@ -7,7 +7,7 @@ npm test
 npm run test:coverage
 ```
 
-The offline suite passes 141 tests in the current local run. All fifteen intended challenge paths are checked, with explicit assumptions for the parameterized quadratic derivation. All fourteen rule-book examples are executed by the same engine used by the application.
+The offline suite passes 142 tests in the current local run. All fifteen intended challenge paths are checked, with explicit assumptions for the parameterized quadratic derivation. All fourteen rule-book examples are executed by the same engine used by the application.
 
 Regression evidence includes correct negative powers, rejection of negative-root squaring, conservative variable scaling, inherited domain conditions, an identically zero factor, missing divisor variables, cross-variable exact division, symbolic quadratic coefficients, invalid render targets, HTML escaping and resource limits. One seeded regression runs 400 exact linear cases. Diagnostic numeric probes are not used as affirmative proof.
 

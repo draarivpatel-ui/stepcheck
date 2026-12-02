@@ -185,3 +185,9 @@ test('DOM Smoke 17: the page title stands alone without a tagline or helper para
   assert.equal(after.trimStart().startsWith('<p class="lede">'), false);
   assert.equal(after.trimStart().startsWith('<p class="byline">'), false);
 });
+
+test('DOM Smoke 18: rendered math exposes a plain text equation name to assistive technology', () => {
+  assert.match(appJs, /span\.setAttribute\('role', 'math'\);/);
+  assert.match(appJs, /span\.setAttribute\('aria-label', stepToPlain\(step\)\);/);
+  assert.match(appJs, /import \{ parseStep, stepToPlain \} from '\.\/parse\.js';/);
+});
