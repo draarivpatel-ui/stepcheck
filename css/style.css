@@ -60,7 +60,7 @@ body::before {
    Masthead
    -------------------------------------------------------------------------- */
 
-.masthead { margin-bottom: var(--space-7); }
+.masthead { margin-bottom: var(--space-5); }
 
 .mast-rule {
   margin: 0 0 var(--space-4);
@@ -90,6 +90,69 @@ body::before {
   font-style: italic;
   margin: 0;
   max-width: 44rem;
+}
+
+/* --------------------------------------------------------------------------
+   Judge demo: problem framing and live engine proof
+   -------------------------------------------------------------------------- */
+
+.judge-demo {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: var(--radius);
+  background: var(--paper-deep);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.problem-statement {
+  margin: 0;
+  max-width: 58rem;
+  font-size: clamp(1.02rem, 2vw, 1.18rem);
+  line-height: 1.45;
+}
+
+.judge-demo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.judge-demo-btn { flex: 0 0 auto; }
+.judge-demo-btn:disabled { opacity: 0.55; cursor: default; }
+
+.judge-demo-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.judge-proof {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) var(--space-4);
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.judge-proof-label {
+  color: var(--red);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.judge-proof-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --------------------------------------------------------------------------
@@ -644,6 +707,7 @@ li.given-row .step-cite { transform: none; }
   .btn-primary { width: 100%; }
   .step-math { font-size: 1.12rem; }
   .ex-row { grid-template-columns: minmax(0, 1fr); }
+  .judge-proof { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* --------------------------------------------------------------------------

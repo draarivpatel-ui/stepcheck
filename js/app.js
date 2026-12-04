@@ -6,6 +6,7 @@ import { CHALLENGES, TIERS } from './challenges.js';
 import { BOOK } from './book.js';
 import { stepToMath } from './render.js';
 import { parseStep, stepToPlain } from './parse.js';
+import { conditionText } from './domain.js';
 
 // ---------------------------------------------------------------------------
 // State
@@ -46,7 +47,9 @@ const els = {
   feedback: document.getElementById('feedback'),
   progress: document.getElementById('progress-count'),
   ruleGrid: document.getElementById('rule-grid'),
-  stepLabel: document.getElementById('step-label')
+  stepLabel: document.getElementById('step-label'),
+  judgeDemoBtn: document.querySelector('.judge-demo-btn'),
+  judgeProofText: document.querySelector('.judge-proof-text')
 };
 
 function mathSpan(step) {
@@ -237,7 +240,8 @@ function errorVerdict(message, raw, pos) {
 // Interactions
 // ---------------------------------------------------------------------------
 
-function selectChallenge(id) {
+function selectChallenge(id, focusInput) {
+  if (focusInput == null) focusInput = true;
   state.challengeId = id === 'free' ? null : id;
   resetProof(true);
   const challenge = currentChallenge();
@@ -272,7 +276,7 @@ function selectChallenge(id) {
   els.hintBtn.hidden = !challenge.hint;
   refreshRail();
   setFeedback('', null);
-  els.input.focus();
+  if (focusInput) els.input.focus();
 }
 
 function resetProof(keepChallenge) {
@@ -364,6 +368,92 @@ function baseVerdict(step) {
   p.className = 'verdict';
   p.textContent = 'Base step set. Every step after this one is checked against it.';
   return p;
+}
+
+// ---------------------------------------------------------------------------
+// Judge demo
+// ---------------------------------------------------------------------------
+
+const JUDGE_DEMO_ID = 'c15';
+const JUDGE_DEMO_DELAY_MS = 4200;
+let judgeDemoRun = 0;
+
+function setJudgeProof(message) {
+  if (els.judgeProofText) els.judgeProofText.textContent = message;
+}
+
+function resetJudgeDemoButton() {
+  if (!els.judgeDemoBtn) return;
+  els.judgeDemoBtn.disabled = false;
+  els.judgeDemoBtn.textContent = 'Run 30s Judge Demo';
+}
+
+function runJudgeDemo() {
+  if (!els.judgeDemoBtn) return;
+  const runId = ++judgeDemoRun;
+  selectChallenge(JUDGE_DEMO_ID, false);
+  const challenge = currentChallenge();
+  if (!challenge.path || challenge.id !== JUDGE_DEMO_ID) {
+    setJudgeProof('Demo unavailable: the quadratic-formula challenge is missing.');
+    return;
+  }
+
+  const started = performance.now();
+  const total = challenge.path.length;
+  let index = 0;
+  els.judgeDemoBtn.disabled = true;
+  els.judgeDemoBtn.textContent = 'Demo running';
+  setJudgeProof('Demo running. Loading the quadratic-formula derivation; every line will be submitted through the real checker.');
+
+  const finish = () => {
+    const finalEntry = state.steps[state.steps.length - 1];
+    const target = prepareStep(challenge.target);
+    const reached = !!(finalEntry && sameStep(target, finalEntry.step));
+    const elapsed = (performance.now() - started) / 1000;
+    const rules = [...new Set(state.steps.slice(1)
+      .map((entry) => entry.ruleId)
+      .filter(Boolean)
+      .map((id) => (RULE_BY_ID[id] ? RULE_BY_ID[id].name : id)))];
+    const conditions = finalEntry && finalEntry.step.conditions && finalEntry.step.conditions.length
+      ? finalEntry.step.conditions.map(conditionText).join(', ')
+      : 'none';
+    setJudgeProof((reached ? 'Verified: ' : 'Incomplete: ')
+      + (state.steps.length - 1) + ' engine-checked steps reached the quadratic formula in '
+      + elapsed.toFixed(1) + ' seconds. Rules cited: ' + rules.join(', ')
+      + '. Domain retained: ' + conditions + '.');
+    resetJudgeDemoButton();
+  };
+
+  const stepForward = () => {
+    if (runId !== judgeDemoRun) return;
+    if (state.challengeId !== JUDGE_DEMO_ID) {
+      setJudgeProof('Demo stopped because another challenge was selected. No manual work was overwritten.');
+      resetJudgeDemoButton();
+      return;
+    }
+    if (index >= total) {
+      finish();
+      return;
+    }
+
+    const raw = challenge.path[index];
+    const before = state.steps.length;
+    els.input.value = raw;
+    submitStep();
+    if (state.steps.length !== before + 1) {
+      setJudgeProof('Demo stopped: the engine rejected a showcase step instead of completing the proof. The rejection is visible in the feedback panel.');
+      resetJudgeDemoButton();
+      return;
+    }
+
+    index += 1;
+    const entry = state.steps[state.steps.length - 1];
+    const ruleName = RULE_BY_ID[entry.ruleId] ? RULE_BY_ID[entry.ruleId].name : entry.ruleId;
+    setJudgeProof('Step ' + index + ' of ' + total + ' accepted by ' + ruleName + '.');
+    window.setTimeout(stepForward, index === total ? 900 : JUDGE_DEMO_DELAY_MS);
+  };
+
+  window.setTimeout(stepForward, 600);
 }
 
 function undoStep() {
@@ -503,6 +593,7 @@ els.form.addEventListener('submit', (e) => {
   e.preventDefault();
   submitStep();
 });
+if (els.judgeDemoBtn) els.judgeDemoBtn.addEventListener('click', runJudgeDemo);
 els.undoBtn.addEventListener('click', undoStep);
 els.resetBtn.addEventListener('click', () => {
   resetProof(false);
