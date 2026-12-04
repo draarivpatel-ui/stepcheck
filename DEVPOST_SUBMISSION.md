@@ -29,7 +29,7 @@ A local exact-arithmetic proof checker that makes beginning algebra derivations 
 
 ## Evidence and limits
 
-The repository documents an offline suite of 142 tests, including seeded exact linear cases, all challenge paths, all fourteen rule-book entries, parser limits, retained domains, and renderer escaping. Those are bounded software checks, not evidence of classroom outcomes or a complete computer algebra system. The README lists the grammar, symbolic, numeric, and resource limits plainly.
+The repository documents an offline suite of 143 tests, including seeded exact linear cases, all challenge paths, all fourteen rule-book entries, parser limits, retained domains, and renderer escaping. Those are bounded software checks, not evidence of classroom outcomes or a complete computer algebra system. The README lists the grammar, symbolic, numeric, and resource limits plainly.
 
 ## AI assistance disclosure
 
