@@ -2,6 +2,8 @@
 
 A local exact-arithmetic algebra step checker. Write a derivation one line at a time; the engine parses each step, checks an applicable rule, and explains rejected moves. Fourteen documented rules and fifteen challenges ship in a zero-dependency static application.
 
+**Live demo:** [https://aariv.xyz/stepcheck/](https://aariv.xyz/stepcheck/) - use the exact-arithmetic proof checker and its fifteen challenge ladder in the browser.
+
 ## Run
 
 Use Node 22 or newer. Serve the folder over HTTP; opening its module scripts directly through a file URL is not supported.
@@ -13,6 +15,12 @@ npm run test:coverage
 ```
 
 Open http://localhost:8080. All computation stays in browser memory. No account, API, analytics or external library is required.
+
+## Demo media
+
+[![StepCheck screenshot](video/screenshot.png)](video/demo.mp4)
+
+[Watch the demo video](video/demo.mp4). The committed poster frame is [video/thumbnail.png](video/thumbnail.png), and the fuller screenshot is [video/screenshot.png](video/screenshot.png). The [Devpost submission guide](DEVPOST_SUBMISSION.md) includes a 60-second judge script.
 
 ## Exactness and domains
 
@@ -38,6 +46,8 @@ This is a conservative bounded subset, not a complete computer algebra system or
 
 Numeric counterexamples are deterministic diagnostic probes. Finding one disproves a candidate; not finding one never proves it. Domain conditions are required for accepted rewrites, and inherited restrictions remain visible. Repeated roots and duplicate or branches are not generally collapsed by the current interface.
 
-This is AI-assisted software. Automated checks do not establish human authorship, classroom outcomes, contest eligibility, deployment or rewards. The project predates any newly selected build window and must be disclosed as pre-existing where required.
+## AI assistance disclosure
+
+This is AI-assisted software. AI tools assisted with drafting, implementation, and review. Aariv Patel directed the design, checked the outputs, and remains responsible for the repository. Automated checks do not establish human authorship, classroom outcomes, contest eligibility, deployment or rewards. The project predates any newly selected build window and must be disclosed as pre-existing where required.
 
 MIT license. Copyright (c) 2026 Aariv Patel.
